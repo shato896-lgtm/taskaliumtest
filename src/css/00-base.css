@@ -1,0 +1,5 @@
+/* claude.ai の公開ページと同じ土台（単体ファイルでも同じ見た目にする） */
+:root{color-scheme:light}
+body{margin:0;font:14px system-ui}
+img{max-width:100%}
+[hidden]{display:none!important}
