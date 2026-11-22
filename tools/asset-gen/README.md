@@ -2,7 +2,7 @@
 
 `*_scene.js` は three.js で立体を組むページ、`*_shot.js` はそれを Playwright で撮って PNG に書き出すスクリプト、`pack_*.py` は撮った画像を切り抜いて webp のスプライトにまとめ、当時の1ファイル版に埋め込むスクリプト。
 
-- mic … 相棒（4ジャンル×10形態×3層：繊毛・体・目）→ `src/assets/img/mic-atlas.webp`
+- mic … 旧相棒（廃止。今の相棒は art/pals/ の絵）
 - enemy … 討伐の敵 → `enemies.webp`
 - frame10 … レア度ごとの枠と紋章 → `src/assets/frames/`
 - furn / viv / desk / assets / gear … 水槽の家具・飾り、器官のアイコンなど
