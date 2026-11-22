@@ -33,3 +33,6 @@
 /* 相棒：進化先の候補（影絵） */
 .nxpals{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}.nxpals .mic{background:var(--surface2)!important;border-radius:10px}
 .mic.sil,.mic.sil .mw{animation:none!important}.mic.sil i{filter:brightness(0) opacity(.3)}
+/* 相棒：メッシュで動かすときは静止画を隠し、網目の絵（canvas）を少し大きめの枠に描く */
+.mic.meshing i.pf{background-image:none!important}.mic.meshing .mw{animation:none}
+.mic i.pf .pfc{position:absolute;left:-10%;top:-10%;width:120%;height:120%;pointer-events:none}

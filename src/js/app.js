@@ -703,13 +703,13 @@ function bulkRaid(want,did){
     ${sum.kills?`<p class="num" style="text-align:center">${gi("crystal",20)}+${nf(sum.c)}　${gi("coin",20)}+${nf(sum.co)}</p>${rewardIcons(top.slice(0,40),sum.orns.slice(0,20),sum.mats,sum.furn.slice(0,20))}${more?`<p class="muted" style="text-align:center">ほかに器官 ${more}個</p>`:""}`:`<p class="muted" style="text-align:center">まだ倒せていません。残りHP ${nf(foe.hp)}（次にまとめて戦うときは満タンから）</p>`}
     <div class="row sheet-acts">${sheetClose}</div>`);
 }
-const slotMini=()=>`<div class="bslots" aria-label="器官">${Object.keys(SLOT).map(sl=>{const it=itemOf(S.game.equip[sl]);const i=Object.keys(SLOT).indexOf(sl),an=-1.57+i/7*6.283;return `<div class="bslot ${it?"t-"+ITEMS[it.key].rar:""}" style="left:${65+Math.cos(an)*66}px;top:${60+Math.sin(an)*66}px">${it?giI(it,26,ITEMS[it.key].name):`<span class="slot0"></span>`}<small>${SLOT[sl]}</small></div>`}).join("")}</div>`;
+const slotMini=()=>`<div class="bslots" aria-label="器官">${Object.keys(SLOT).map(sl=>{const it=itemOf(S.game.equip[sl]);const i=Object.keys(SLOT).indexOf(sl),an=-1.57+i/7*6.283;return `<div class="bslot ${it?"t-"+ITEMS[it.key].rar:""}" style="left:${79+Math.cos(an)*78}px;top:${74+Math.sin(an)*78}px">${it?giI(it,26,ITEMS[it.key].name):`<span class="slot0"></span>`}<small>${SLOT[sl]}</small></div>`}).join("")}</div>`;
 function vBattle(){
   const g=S.game,b=g.battle,e=bEnemy(b),l=b.last,done=b.result;
   return `<div class="view narrow btl btx"><div class="bx-field bstage ${l&&l.dmg?"hit":""} ${l&&l.hs&&l.hs.length>1?"hitn":""} ${l?"res-"+l.res:""}" style="--n:${l?.hs?.length||1}">
     <div class="bx-ehp"><span class="num neo">${nf(e.hp)} / ${nf(e.maxHp)} HP</span><div class="raidhp"><i style="width:${Math.max(.5,e.hp/e.maxHp*100)}%"></i></div></div>
     <div class="bx-enemy">${enemyPic(e,132)}<small class="bx-jn">${esc(e.name)}</small><b class="neo bx-en">${esc(enemyEn(e))}</b></div>
-    <div class="bx-pal">${slotMini()}<div class="bpal">${palTag(S.form,78,l?.res==="win"?"bounce":l?.res==="lose"?"shake":l?.hand==="attack"?"attack":"idle")}</div></div>
+    <div class="bx-pal">${slotMini()}<div class="bpal">${palTag(S.form,104,l?.res==="win"?"bounce":l?.res==="lose"?"shake":l?.hand==="attack"?"attack":"idle")}</div></div>
     <div class="bx-php phpb"><b class="bx-pname">${esc(palName())}</b><span class="bx-st num neo">連勝 ${b.combo}　勝ち ${b.wins}</span>${b.revives?`<span class="bx-rev num">負け無効 ×${b.revives}</span>`:""}<span class="bx-tk num">${gi("heavy",16)}残り${g.heavy}</span></div>
     ${done?"":`<button class="bretreat" data-act="raidRetreat" aria-label="やめる。使った券は戻りません">やめる</button>`}
     ${l?`<span class="ehand ${l.res}"><small>敵</small>${gi("k_"+l.enemy,30,HAND_LABEL[l.enemy])}<b>${HAND_LABEL[l.enemy]}</b></span>`:""}
@@ -848,7 +848,7 @@ const TANK_FULL={pts:[[28,50],[324,50],[324,262],[28,262]],rect:false,box:[28,62
 const tankSh=()=>TANK_FULL;
 function tankClip(){return "none"}
 function tankRange(y){const t=tankSh(),c=t.m||(t.m={}),k=Math.round(y);if(c[k])return c[k];let a=1e9,b=-1e9;const P=t.pts;P.forEach((p,i)=>{const q=P[(i+1)%P.length];if((p[1]<=k&&q[1]>k)||(q[1]<=k&&p[1]>k)){const x=p[0]+(k-p[1])/(q[1]-p[1])*(q[0]-p[0]);a=Math.min(a,x);b=Math.max(b,x)}});return c[k]=a<b?[a,b]:[t.box[0],t.box[2]]}
-const stg8=()=>STG_EQ[Math.max(1,Math.min(STAGE_MAX,S.stage||1))],tankZ=()=>1/(1+.09*(stg8()-1)),palPx=()=>Math.round(58*(1+.26*(stg8()-1))*tankZ());
+const stg8=()=>STG_EQ[Math.max(1,Math.min(STAGE_MAX,S.stage||1))],tankZ=()=>1/(1+.09*(stg8()-1)),palPx=()=>Math.round(76*(1+.26*(stg8()-1))*tankZ());
 const tankBottom=()=>Math.max(...tankSh().pts.map(p=>p[1])),tankTop=()=>Math.min(...tankSh().pts.map(p=>p[1]));
 function spriteStyle(it){
   const[x,y,w,h,ax,ay]=fspRect(it.key),k=SP*(KIND_S[FURN[it.key].kind]||1)*LAYER_S[it.z??1]*growScale(it)*(it.fixed?1:sizeVar(it))*tankZ();
@@ -1475,7 +1475,7 @@ function palLine(){
 function vCare(){
   const e=S.evo,g=S.game,d=todayS(),owned=CARE.filter(k=>g.bag[k]>0&&(foodCat==="all"||FOODS[k].cat===foodCat)).sort(foodSort==="count"?(a,b)=>g.bag[b]-g.bag[a]:foodByRar);
   const pg=pgGrid("food",owned,k=>tile({key:k,rar:foodRar(k),name:SHOP[k].name,attr:`data-foodinfo="${k}" data-mode="feed"`,tr:`×${g.bag[k]}`}),"tiles","餌を持っていません。");
-  return `<section class="panel eqslots"><div class="stage" id="careStage">${palTag(S.form,76,"idle")}<div class="bubble" role="status">${esc(palLine())}</div></div>
+  return `<section class="panel eqslots"><div class="stage" id="careStage">${palTag(S.form,116,"idle")}<div class="bubble" role="status">${esc(palLine())}</div></div>
       <div class="spread"><b><button class="nmb" data-act="nameSheet" aria-label="名前を変える">${esc(palName())}<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button> <span class="num">Lv${level().toLocaleString()}</span> <small class="muted">${stageText()}</small></b><span class="muted num">${lvMax()?"MAX":`${xpInLv().toLocaleString()} / ${xpNeed().toLocaleString()} EXP`}</span></div><div class="pgbar"><i style="width:${xpInLv()/xpNeed()*100}%"></i></div>
       <div class="spread"><span class="muted">なつき度</span><span class="muted num">${g.aff} / 100</span></div><div class="bond"><i style="width:${g.aff}%"></i></div>
       <div class="row careacts"><button class="btn sm" data-act2="pet" ${g.petDay===d?"disabled":""}>${g.petDay===d?"今日はなでた":"なでる"}</button><button class="btn sm" data-act="careInfo">詳しく</button>${canEvolve()?`<button class="btn sm main" data-act="evolve" ${busy?"disabled":""}>${busy==="evolve"?"判定中…":`第${S.stage+1}形態へ進化`}</button>`:""}${canChoose()?`<button class="btn sm main" data-act="ascendSheet">進化か転生を選ぶ</button>`:""}</div></section>
@@ -1589,6 +1589,7 @@ function render(){
   paintPals();bounceNext=false;
   const nsc=$("#calScroll");if(nsc)nsc.scrollTop=calScrollTop??Math.max(0,(nowMin()/60-2)*HOUR);
   tickFocus();fitRoom();fitPages();
+  window.__palPaint&&__palPaint(); // 作り直した相棒をすぐ網目の絵にする（止まった絵が一瞬出ないように）
 }
 function go(t){stopAuto();tab=t;aiError="";retry=null;calScrollTop=null;render();window.scrollTo(0,0)}
 
@@ -1605,7 +1606,7 @@ function ascendSheetOpen(){
     <button class="choice rein" data-act="reinAsk" ${S.rein>=REIN_MAX?"disabled":""}><b>転生</b><small>${S.rein>=REIN_MAX?`転生は${REIN_MAX}回が上限です。`:"Lv1の第1形態からやり直す。育成の数値、器官、進化は消える。"}</small><span class="num">レベルの伸び ×${REIN_GROW.toFixed(2)}／器官の数値 ×${REIN_GEAR.toFixed(2)}</span></button>
     <p class="muted">転生後はLv1,500で、進化を選んだLv2,000と同じ強さになります。</p><div class="row sheet-acts">${sheetClose}</div>`);
 }
-function doAscend(){if(S.asc>=ASC_MAX)return;S.asc++;save();render();modal(`<h2 style="text-align:center">数値が進化しました</h2><div class="stage">${palTag(S.form,96,"flash")}</div><p style="text-align:center" class="num">${stageText()}<br>次の選択はLv${ascGate().toLocaleString()}</p><button class="btn main" data-act="closeModal">閉じる</button>`)}
+function doAscend(){if(S.asc>=ASC_MAX)return;S.asc++;save();render();modal(`<h2 style="text-align:center">数値が進化しました</h2><div class="stage">${palTag(S.form,140,"flash")}</div><p style="text-align:center" class="num">${stageText()}<br>次の選択はLv${ascGate().toLocaleString()}</p><button class="btn main" data-act="closeModal">閉じる</button>`)}
 function doRein(){
   if(S.rein>=REIN_MAX)return;
   const g=S.game;S.rein++;S.totalXP=0;S.stage=1;S.asc=0;S.evo=null;S.form="egg";
@@ -1619,7 +1620,7 @@ function doEvolve(){
     S.form=to;S.evo={reason:String(r.reason),advice:String(r.advice),by:r.by};S.stage=Math.min(STAGE_MAX,was+1);
     const p=PALS[to];
     modal(`<h2 style="text-align:center">${esc(p.name)}に進化しました</h2>
-      <div class="stage">${palTag(from,72,"")}<span class="arrow">→</span>${palTag(to,96,"flash")}</div>
+      <div class="stage">${palTag(from,104,"")}<span class="arrow">→</span>${palTag(to,150,"flash")}</div>
       <p class="muted" style="text-align:center">第${S.stage}形態${cands.length>1?`（${cands.length}種類の中からランダム）`:""}。${PAL_T[p.t]?PAL_T[p.t].label+"。":""}レベルで伸びる分が${Math.round(stageMult(STG_EQ[S.stage])*100-stageMult(STG_EQ[was])*100)}ポイント増えました。</p>
       <div class="spread"><h3>記録から</h3>${aiTag(r.by)}</div><p>${esc(r.reason)}</p><p class="coach"><b>明日から：</b>${esc(r.advice)}</p>
       <button class="btn main" data-act="closeModal">閉じる</button>`);
@@ -1976,6 +1977,82 @@ setInterval(()=>{
 if(S.timer){tab="focus";resumeFromAway();if(S.timer?.phase==="focus")keepAwake()}
 const SEED_V=8;
 if(BUILD!=="fresh"&&(!S.genre||S.seedV!==SEED_V)){S=blank();S.stage=1;S.asc=0;S.rein=0;S.blv={};seedVeteran(BUILD==="max");S.seedV=SEED_V;save()}
+/* ---- 相棒の絵をメッシュで動かす ----
+   1枚の絵を16×16の網目に割り、頂点を波で動かす（WebGL）。使えない端末・動きを減らす設定では止まった絵のまま
+   m: 動き方の数値。A うねり（体を波打たせる）・K 波の細かさ・P 動かない位置（0左端〜1右端。絵は左向き）
+   F 上下の端（ひれ）の開閉・X 左右の端（翼）の上下・B ふくらみ・S 速さ（1秒の回数） */
+const PAL_MOTION={
+  egg:{A:.035,K:.7,P:.2,B:.025,S:.55},
+  kame2:{A:.012,P:.35,F:.05,S:.6},kame3:{A:.012,P:.35,F:.05,S:.55},kame4:{A:.01,P:.35,F:.045,S:.5},kame5:{A:.01,P:.35,F:.045,S:.45},
+  clio2:{A:.012,P:.5,B:.04,S:.45},clio3:{X:.06,B:.02,S:.6},clio4:{A:.03,P:.25,F:.05,S:.55},clio5:{A:.03,P:.25,F:.05,S:.5},
+  shell2:{B:.035,F:.02,S:.45},ceph3:{A:.03,K:.6,P:.25,B:.025,S:.5},naut4:{A:.04,K:.8,P:.8,B:.015,S:.5},squid4:{A:.035,K:.9,P:.4,S:.6},
+  dumbo5:{X:.06,B:.03,S:.45},squid5:{A:.03,K:1.2,P:.55,F:.02,S:.55},
+  fish2:{A:.04,K:.7,P:.25,S:.8},orca3:{A:.035,K:.8,P:.3,S:.6},orca4:{A:.035,K:.8,P:.3,S:.55},orca5:{A:.03,K:.9,P:.3,S:.5},
+  pira3:{A:.035,K:1,P:.2,S:.65},pira4:{A:.03,K:1,P:.2,S:.6},pira5:{A:.03,K:1.1,P:.2,S:.55},
+  angl3:{A:.035,K:.7,P:.3,B:.015,S:.6},angl4:{A:.04,K:1.2,P:.3,F:.02,S:.55},angl5:{A:.04,K:1.4,P:.3,F:.03,S:.5},
+  lion3:{A:.025,K:.8,P:.3,F:.035,S:.6},lion4:{A:.025,K:.9,P:.3,F:.04,S:.55},lion5:{A:.025,K:1,P:.3,F:.045,S:.5},
+  ray3:{A:.02,K:.8,P:.35,F:.06,S:.5},ray4:{A:.025,K:1,P:.3,F:.06,S:.45},ray5:{A:.025,K:1,P:.3,F:.06,S:.45},
+};
+const PalMesh=(()=>{
+  const N=16,Z=1.2,MAXC=640,AMP=1.5;/* AMP：全体の動きの大きさ */let gl,cv,pr,loc={},nIdx=0,raf=0,last=0,dead=false;const tex={},url={};
+  function init(){
+    cv=document.createElement("canvas");cv.width=cv.height=MAXC;
+    gl=cv.getContext("webgl",{premultipliedAlpha:true,alpha:true,antialias:true});if(!gl)return false;
+    cv.addEventListener("webglcontextlost",e=>{e.preventDefault();stop()});
+    const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+    pr=gl.createProgram();
+    gl.attachShader(pr,sh(gl.VERTEX_SHADER,`attribute vec2 uv;uniform float t,A,K,P,F,X,B,S,Z;varying vec2 v;
+void main(){vec2 p=uv;float ph=6.2832*t*S;float d=uv.x-P;float w=pow(clamp(abs(d)/max(P,1.-P),0.,1.),1.5);
+p.y+=A*w*sin(ph-K*6.2832*d);
+float ey=(uv.y-.5)*2.;p.y+=F*ey*abs(ey)*sin(ph+uv.x*1.5);
+p.y+=X*pow(abs(uv.x-.5)*2.,2.)*sin(ph);
+float br=sin(ph*.5);p=(p-vec2(.5,.6))*vec2(1.+B*br,1.-B*br)+vec2(.5,.6);
+v=uv;gl_Position=vec4((p.x*2.-1.)/Z,(1.-p.y*2.)/Z,0.,1.);}`));
+    gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`precision mediump float;varying vec2 v;uniform sampler2D tx;void main(){gl_FragColor=texture2D(tx,v);}`));
+    gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return false;gl.useProgram(pr);
+    "t A K P F X B S Z".split(" ").forEach(k=>loc[k]=gl.getUniformLocation(pr,k));
+    const V=[],I=[];for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)V.push(i/N,j/N);
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;I.push(a,b,c,b,d,c)}
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(V),gl.STATIC_DRAW);
+    const ua=gl.getAttribLocation(pr,"uv");gl.enableVertexAttribArray(ua);gl.vertexAttribPointer(ua,2,gl.FLOAT,false,0,0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(I),gl.STATIC_DRAW);nIdx=I.length;
+    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(loc.Z,Z);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+    return true;
+  }
+  function texOf(k,el){
+    if(tex[k])return tex[k].ready?tex[k].t:null;
+    const u=url[k]||(url[k]=(getComputedStyle(el).backgroundImage.match(/url\("?(.*?)"?\)$/)||[])[1]);if(!u)return null;
+    const o=tex[k]={ready:false,t:null},im=new Image();
+    im.onload=()=>{try{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
+      [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(p=>gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      o.t=t;o.ready=true}catch(e){o.bad=true}};
+    im.src=u;return null;
+  }
+  function frame(now){raf=requestAnimationFrame(frame);if(document.hidden||now-last<33)return;last=now;paint(now)}
+  function paint(now){
+    const els=document.querySelectorAll(".mic:not(.sil) i.pf");
+    for(const el of els){
+      const box=el.getBoundingClientRect();if(box.width<40||box.bottom<0||box.top>innerHeight||box.right<0||box.left>innerWidth)continue;
+      const k=(el.className.match(/pf-(\w+)/)||[])[1],m=PAL_MOTION[k];if(!m)continue;
+      const t=texOf(k,el);if(!t)continue;
+      let c=el.firstElementChild;
+      if(!c){c=document.createElement("canvas");c.className="pfc";el.append(c)}
+      const px=Math.min(MAXC,Math.round(box.width*Z*Math.min(2.5,devicePixelRatio||1)));if(c.width!==px){c.width=c.height=px}
+      gl.viewport(0,0,px,px);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.bindTexture(gl.TEXTURE_2D,t);
+      gl.uniform1f(loc.t,now/1000+(k.length*.37));for(const p of "AKPFXBS")gl.uniform1f(loc[p],(m[p]??(p==="K"?.8:p==="P"?.5:p==="S"?.5:0))*("AFXB".includes(p)?AMP:1));
+      gl.drawElements(gl.TRIANGLES,nIdx,gl.UNSIGNED_SHORT,0);
+      const x=c.getContext("2d");x.clearRect(0,0,px,px);x.drawImage(cv,0,MAXC-px,px,px,0,0,px,px);
+      el.closest(".mic").classList.add("meshing");
+    }
+  }
+  window.__palPaint=()=>{if(gl&&!dead&&raf)paint(performance.now())};
+  function stop(){dead=true;cancelAnimationFrame(raf);document.querySelectorAll(".mic.meshing").forEach(e=>e.classList.remove("meshing"));document.querySelectorAll("canvas.pfc").forEach(c=>c.remove())}
+  function start(){if(dead||raf)return;try{if(!init())return}catch(e){console.warn("mesh",e);return}raf=requestAnimationFrame(frame)}
+  return {start,stop};
+})();
+if(!matchMedia("(prefers-reduced-motion: reduce)").matches)PalMesh.start();
+
 render();
 checkBefore();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(S.genre&&S.game)passiveTick();checkBefore()}});
