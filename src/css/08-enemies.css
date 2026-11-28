@@ -1,1 +1,9 @@
-.ei{background-image:url(../assets/img/enemies.webp)}
+/* 討伐の敵（4体の3Dモデル。どの敵がどれかは app.js の EN_MODEL）。静止画は3Dが出せないとき用で、tools/pal-stills.js が作る */
+.ei{position:relative}
+.ei i.pf{position:absolute;inset:0;display:block;background-size:contain;background-position:50% 50%;background-repeat:no-repeat}
+.ei.meshing i.pf{background-image:none!important}
+.ei i.pf .pfc{position:absolute;left:-10%;top:-10%;width:120%;height:120%;pointer-events:none}
+.pf-en_alien{background-image:url(../assets/pals/en_alien.webp)}
+.pf-en_arms{background-image:url(../assets/pals/en_arms.webp)}
+.pf-en_ghost{background-image:url(../assets/pals/en_ghost.webp)}
+.pf-en_slime{background-image:url(../assets/pals/en_slime.webp)}

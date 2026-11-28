@@ -762,7 +762,14 @@ function collectFarm(show=true){
   if(show)modal(`<h2>周回の成果</h2><p class="muted num">${esc(e.name)}を${runs}回周回しました。${gi("coin",20)}+${coins}</p>${gear.length||orns.length||furn.length?"":`<p class="muted">装備は落ちませんでした。</p>`}${rewardIcons(gear.sort((a,b)=>RAR_MULT[ITEMS[b.key].rar]-RAR_MULT[ITEMS[a.key].rar]),orns,mats,furn)}<div class="row sheet-acts">${sheetClose}</div>`);
   return true;
 }
-const enemyPic=(e,z)=>`<div class="ei" role="img" aria-label="${esc(e.name)}" style="--z:${z}px;background-position:${(Math.max(0,LOOKS.indexOf(e.look))%7)/6*100}% ${Math.floor(Math.max(0,LOOKS.indexOf(e.look))/7)/4*100}%;filter:hue-rotate(${e.hue||0}deg)"></div>`;
+/* 敵の見た目：35種の look を4体の3Dモデル（en_ghost おばけ・en_alien キノコの宇宙人・en_arms 長い腕・en_slime したたる影）に割り当てる。色は敵ごとの hue で変わる */
+const EN_MODEL={e_aoko:"en_slime",e_hige:"en_alien",e_kabi:"en_alien",e_ito:"en_arms",e_keiso:"en_ghost",e_hige2:"en_slime",
+  e_snail:"en_slime",e_hydra:"en_alien",e_planaria:"en_ghost",e_mijin:"en_arms",e_boufura:"en_arms",e_hiru:"en_slime",
+  e_abura:"en_slime",e_nigori:"en_ghost",e_sen:"en_alien",e_ammo:"en_ghost",e_nitri:"en_arms",e_acid:"en_slime",
+  e_hakuten:"en_ghost",e_ogure:"en_slime",e_matsu:"en_alien",e_aero:"en_ghost",e_mite:"en_arms",e_fungi:"en_alien",
+  e_clog:"en_slime",e_mud:"en_slime",e_bubble:"en_ghost",e_heat:"en_alien",e_cold:"en_ghost",e_dark:"en_arms",
+  e_king:"en_slime",e_kraken:"en_arms",e_crab:"en_arms",e_angler:"en_alien",e_ghost:"en_ghost"};
+const enemyPic=(e,z)=>`<div class="ei" role="img" aria-label="${esc(e.name)}" style="--z:${z}px;filter:hue-rotate(${e.hue||0}deg)"><i class="pf pf-${EN_MODEL[e.look]||"en_slime"}"></i></div>`;
 const habitText=e=>{const w=e.w||{},k=Object.keys(HAND_LABEL).sort((a,b)=>(w[b]||0)-(w[a]||0))[0];return `${HAND_LABEL[k]}が多い敵`};
 let dgnTab="all",dgnSel=null;
 const dgnCard=o=>{const en=o.en||"",fs=en.length>10?15:en.length>7?18:21;return `<button class="dgn-card fold ${o.cls||""}" ${o.attr||""}>
@@ -1983,7 +1990,8 @@ if(BUILD!=="fresh"&&(!S.genre||S.seedV!==SEED_V)){S=blank();S.stage=1;S.asc=0;S.
    動きは骨を使わず、頂点を波で動かす。PAL_MOTION の数値（大きさはモデルの長さ 2 に対して）：
    A 尾を左右に振る・V 体を上下に波打たせる（K 波の数・P 動き始める位置 -1頭〜1尾）・F 横に出たひれ（手前奥の端）の上下
    X 左右の端（耳・腕）の上下・T 触手のゆれ（TD 触手のある向き・T0 どこから先か 0〜1）・B ふくらみ・S 速さ（1秒の回数）
-   Y 横向きの角度・Pt 見下ろす角度（ラジアン。既定 .5 と .22）
+   Y 横向きの角度・Pt 見下ろす角度（ラジアン。既定 .5 と .22）・H ふわふわ上下する幅
+   en_ で始まるのは討伐の敵（正面向き。Y を負にして左の相棒のほうを向く。EN_MODEL で割り当て）
    WebGL が使えない・動きを減らす設定・影絵（.sil）・40px未満は、同じ見た目の静止画（src/assets/pals/*.webp。tools/pal-stills.js が作る）のまま */
 const PAL_MOTION={
   egg:{A:.06,K:.4,P:.1,B:.04,S:.5,Y:.85},
@@ -1996,6 +2004,8 @@ const PAL_MOTION={
   angl3:{A:.1,K:.6,P:-.2,S:.6},angl4:{A:.1,K:.6,P:-.2,S:.55},angl5:{A:.08,K:.7,P:-.3,T:.04,TD:[1,0,0],T0:0,S:.5},
   lion3:{A:.08,K:.7,P:-.2,F:.12,S:.6},lion4:{A:.08,K:.7,P:-.2,F:.12,S:.55},lion5:{A:.08,K:.8,P:-.2,F:.12,S:.5},
   ray3:{F:.3,V:.04,K:.5,P:0,S:.45,Pt:.75},ray4:{F:.3,V:.04,K:.5,P:0,S:.45,Pt:.7},ray5:{F:.3,V:.05,K:.5,P:0,S:.4,Pt:.7},
+  en_ghost:{B:.04,T:.05,TD:[0,-1,0],T0:.3,S:.4,Y:-.35,Pt:.1,H:.05},en_alien:{X:.12,T:.05,TD:[0,1,0],T0:.3,B:.03,S:.45,Y:-.35,Pt:.1,H:.05},
+  en_arms:{T:.08,TD:[0,-1,0],T0:0,B:.02,S:.4,Y:-.3,Pt:.1,H:.04},en_slime:{T:.06,TD:[0,-1,0],T0:.2,B:.04,S:.35,Y:-.3,Pt:.1,H:.04},
 };
 const Pal3D=(()=>{
   const Z=1.2,MAXC=640,FIT=.9,AMP=1;/* Z：canvas は相棒の枠の1.2倍（動いてもはみ出さない）・FIT：枠に対する大きさ・AMP：全体の動きの大きさ */
@@ -2092,14 +2102,14 @@ vec3 col=c.rgb*l+vec3(.55,.85,1.)*rim*.25;gl_FragColor=vec4(mix(col,vec3(1.,.35,
   const base=(k,el)=>{const mo=PAL_MOTION[k],y=mo.Y??.5;return{mo,y:el&&el.closest(".bpal")?Math.PI-y:y,p:mo.Pt??.22}};/* 討伐では右の敵のほうを向く */
   function frame(now){raf=requestAnimationFrame(frame);if(document.hidden||now-last<33)return;last=now;paint(now)}
   function paint(now){
-    const els=document.querySelectorAll(".mic:not(.sil) i.pf");
+    const els=document.querySelectorAll(".mic:not(.sil) i.pf,.ei i.pf");/* .mic は相棒、.ei は討伐の敵 */
     for(const el of els){
       const box=el.getBoundingClientRect();if(box.width<40||box.bottom<0||box.top>innerHeight||box.right<0||box.left>innerWidth)continue;
       const k=(el.className.match(/pf-(\w+)/)||[])[1];if(!PAL_MOTION[k])continue;
       const m=model(k);if(!m)continue;
-      const mc=el.closest(".mic"),b=base(k,el);
-      let s=st.get(el);if(!s){s={ph:Math.random()*6,t0:now,last:now,seed:Math.random()*6,kind:["flash","bounce","atkhit","attack","shake"].find(c=>mc.classList.contains(c))||""};st.set(el,s)}
-      /* 出てきたときの動き：喜ぶ・進化（くるっと1回転）・攻撃（速く泳ぐ）・受けた（赤く光って揺れる） */
+      const mc=el.closest(".mic,.ei"),b=base(k,el);
+      let s=st.get(el);if(!s){s={ph:Math.random()*6,t0:now,last:now,seed:Math.random()*6,kind:mc.classList.contains("ei")?(mc.closest(".hit")?"shake":""):["flash","bounce","atkhit","attack","shake"].find(c=>mc.classList.contains(c))||""};st.set(el,s)}
+      /* 出てきたときの動き：喜ぶ・進化（くるっと1回転）・攻撃（速く泳ぐ）・受けた（赤く光って揺れる。敵は攻撃を受けた画面で） */
       const age=(now-s.t0)/1000;let boost=1,spin=0,roll=0,hit=0;
       if(s.kind==="bounce"||s.kind==="flash"){const u=Math.min(age/1.1,1);spin=6.2832*u*u*(3-2*u);boost=1+2*(1-u)}
       if((s.kind==="attack"||s.kind==="atkhit")&&age<.7)boost=3.5;
@@ -2109,7 +2119,8 @@ vec3 col=c.rgb*l+vec3(.55,.85,1.)*rim*.25;gl_FragColor=vec4(mix(col,vec3(1.,.35,
       let c=el.firstElementChild;if(!c){c=document.createElement("canvas");c.className="pfc";el.append(c)}
       const px=Math.min(MAXC,Math.round(box.width*Z*Math.min(2.5,devicePixelRatio||1)));if(c.width!==px){c.width=c.height=px}
       gl.viewport(0,0,px,px);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-      draw(m,b.mo,s.ph,R,fitOf(m,b.y,b.p),Z,hit);
+      const f=fitOf(m,b.y,b.p),H=b.mo.H||0;
+      draw(m,b.mo,s.ph,R,H?{...f,oy:f.oy+H*f.sc*Math.sin(s.ph*.5)}:f,Z,hit);
       const x=c.getContext("2d");x.clearRect(0,0,px,px);x.drawImage(cv,0,MAXC-px,px,px,0,0,px,px);
       mc.classList.add("meshing");
     }
@@ -2123,7 +2134,7 @@ vec3 col=c.rgb*l+vec3(.55,.85,1.)*rim*.25;gl_FragColor=vec4(mix(col,vec3(1.,.35,
   }
   window.__palPaint=()=>{if(gl&&!dead&&raf)paint(performance.now())};
   window.__palStill=async(k,px,type="image/webp")=>(await still(k,px)).toDataURL(type,.9);
-  function stop(){dead=true;cancelAnimationFrame(raf);raf=0;document.querySelectorAll(".mic.meshing").forEach(e=>e.classList.remove("meshing"));document.querySelectorAll("canvas.pfc").forEach(c=>c.remove())}
+  function stop(){dead=true;cancelAnimationFrame(raf);raf=0;document.querySelectorAll(".meshing").forEach(e=>e.classList.remove("meshing"));document.querySelectorAll("canvas.pfc").forEach(c=>c.remove())}
   function start(){if(dead||raf)return;try{if(!init())return}catch(e){console.warn("pal3d",e);return}raf=requestAnimationFrame(frame)}
   return {start,stop};
 })();

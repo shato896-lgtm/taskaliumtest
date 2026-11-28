@@ -1,5 +1,5 @@
 {
-  "_": "相棒の3Dモデルの設定。src 元のファイル名（素材フォルダ）・rot 向きの直し（Blender の XYZ 回転、度）・tilt rot のあとにさらに回す・tris ポリゴン数・tex 色の画像の辺・hue 色相をずらす（度）・tint 色を掛ける",
+  "_": "相棒と敵（en_）の3Dモデルの設定。src 元のファイル名（素材フォルダ）・rot 向きの直し（Blender の XYZ 回転、度）・tilt rot のあとにさらに回す・tris ポリゴン数・tex 色の画像の辺・hue 色相をずらす（度）・tint 色を掛ける・loose 体から離れて浮いた小さなかけらを消す",
   "egg":    {"src": "blobcreature.glb", "rot": [0, 0, -90]},
   "kame2":  {"src": "seaturtlefigurine.glb", "rot": [0, 0, -90]},
   "kame3":  {"src": "stylizedseaturtle.glb", "rot": [0, 0, -90]},
@@ -30,5 +30,9 @@
   "lion5":  {"src": "第４.glb", "rot": [0, 0, 180], "tilt": [0, 38, 0], "tris": 7000},
   "ray3":   {"src": "エイ２.glb", "rot": [0, 0, -90]},
   "ray4":   {"src": "エイ第3形態.glb", "rot": [0, 0, -90]},
-  "ray5":   {"src": "manta_ray.glb", "rot": [0, 0, -90]}
+  "ray5":   {"src": "manta_ray.glb", "rot": [0, 0, -90]},
+  "en_ghost": {"src": "ghostcharacter.glb", "rot": [0, 0, 0]},
+  "en_alien": {"src": "blobalien.glb", "rot": [0, 0, 0], "tris": 6000},
+  "en_arms":  {"src": "creature.glb", "rot": [0, 0, 0], "tris": 6000, "loose": true},
+  "en_slime": {"src": "slimecreature.glb", "rot": [0, 0, 0]}
 }

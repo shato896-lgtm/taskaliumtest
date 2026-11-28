@@ -533,7 +533,7 @@ canvas.pal.attack{animation:none}canvas.pal.atkhit{animation:shake .35s}
 .gt .rar.LR{animation:none}
 .tg.ts{top:20px;left:3px;color:#b7791f}
 .tg.to{top:20px;right:3px;color:#8a4ad9}
-.ei{display:block;width:var(--z);height:var(--z);background-size:700% 500%;background-repeat:no-repeat;margin-inline:auto;flex:none}
+.ei{display:block;width:var(--z);height:var(--z);margin-inline:auto;flex:none}
 .powerb{margin-left:auto;margin-right:8px;font-size:13px;color:var(--muted)}
 .powerb b{color:var(--accent);font-size:17px}
 .slots7{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}

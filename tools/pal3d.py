@@ -52,6 +52,27 @@ def recolor(img, c):
     img.pixels.foreach_set(a.ravel())
 
 
+def drop_strays(bm):
+    """体から離れて浮いている小さなかけら（元のモデルのごみ）を消す。体の範囲の中にある目などは残す"""
+    bm.verts.ensure_lookup_table(); seen, isl = set(), []
+    for v in bm.verts:
+        if v.index in seen: continue
+        stack, part = [v], []; seen.add(v.index)
+        while stack:
+            a = stack.pop(); part.append(a)
+            for e in a.link_edges:
+                b = e.other_vert(a)
+                if b.index not in seen: seen.add(b.index); stack.append(b)
+        isl.append(part)
+    main = max(isl, key=len); lo = [min(v.co[i] for v in main) for i in range(3)]; hi = [max(v.co[i] for v in main) for i in range(3)]
+    pad = [(hi[i] - lo[i]) * .05 for i in range(3)]
+    for part in isl:
+        if part is main or len(part) > len(bm.verts) * .1: continue
+        ctr = [sum(v.co[i] for v in part) / len(part) for i in range(3)]
+        if any(ctr[i] < lo[i] - pad[i] or ctr[i] > hi[i] + pad[i] for i in range(3)):
+            bmesh.ops.delete(bm, geom=part, context='VERTS')
+
+
 def build(k, c):
     src = os.path.join(MODELS, k + '.glb')
     if not os.path.exists(src):
@@ -76,6 +97,8 @@ def build(k, c):
     bm = bmesh.new(); bm.from_mesh(me)
     size = max((max(v.co[i] for v in bm.verts) - min(v.co[i] for v in bm.verts)) for i in range(3))
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=size * 1e-5)
+    if c.get('loose'):
+        drop_strays(bm)
     bm.to_mesh(me); bm.free()
     n = sum(len(p.vertices) - 2 for p in me.polygons)
     m = ob.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, c.get('tris', TRIS) / n); m.use_collapse_triangulate = True
