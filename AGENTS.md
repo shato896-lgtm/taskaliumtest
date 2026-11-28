@@ -25,6 +25,14 @@
 - 呼び出しは `gemini()` の1か所だけ（キーは `x-goog-api-key` ヘッダー）。モデル名は設定画面で変えられる（既定は `gemini-3.8-flash`）。
 - 討伐の敵は AI を使わず `genEnemy()` で作る。
 
+## Google AI Studio（Build）で作業するとき
+
+- このアプリは素の HTML / CSS / JavaScript。React などに作り直さない。ソースは `src/`、`dist/` と `build/` は `npm run build` で作る出力（git に入っていない）。
+- 画面の入口は `src/index.html`（CSS と `js/app.js` を読み込むだけ）。プレビューで動かすためにファイルの場所や構成を変える必要があるときは、変える前に持ち主に聞く。
+- Gemini のキー：利用者が設定画面で入れたキーを、ブラウザから直接 Gemini API に送る作り（`x-goog-api-key`）。AI Studio が用意するサーバー側の `GEMINI_API_KEY` に切り替えると、公開したときに全員の利用が持ち主のキーで払われる。切り替えるかは持ち主が決める。
+- 3Dモデル（`src/assets/pals3d/*.glb`）と静止画（`src/assets/pals/*.webp`）は Blender とスクリプトで作るもの。手で書き換えない。
+- AI Studio での変更は GitHub に push される。大きな変更の前には、何を変えるかを先に説明する。
+
 ## 締め切り前にやること（Google AI Challenge）
 
 締め切りは 2026年11月30日（月）23:59（日本時間）。締め切り後は直せない。条件は、Google の AI を主要な制作手段として使うこと（他社の AI との併用は可）。審査はアイデア（独創性・暮らしへの貢献・AI の使い方・広がり）で、完成度は見ない。
