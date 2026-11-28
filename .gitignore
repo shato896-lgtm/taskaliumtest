@@ -9,3 +9,5 @@ src/assets/fonts/*.otf
 
 # 相棒の3Dモデルの元（重い。tools/pal3d.py が使う）
 art/models/
+# テスト中のブラウザ（Chromium）が書く記録
+debug.log

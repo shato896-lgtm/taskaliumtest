@@ -3,7 +3,7 @@
 Google AI Challenge 応募用の Web アプリ。タスク・予定・習慣・集中タイマーをこなすと、相棒（小さな水の生き物）が育ち、水槽が豪華になる。討伐・器官（装備）・ガチャがある放置ゲーム寄りのタスク管理。
 
 - 素の HTML / CSS / JavaScript（フレームワークなし・ビルド依存なし）。保存は端末の localStorage だけ。
-- AI は Gemini API（進化の判定、敵の生成など）。**API キーは利用者が設定画面で入れ、その端末の localStorage にだけ保存する。コード・リポジトリ・ログにキーを書かない。** キーは `x-goog-api-key` ヘッダーでだけ送る。
+- AI は Gemini API（タスクを中間目標に分ける `aiSteps`、進化のときの記録の読み取りと助言 `aiEvolve`。討伐の敵は AI を使わず `genEnemy` で作る）。**API キーは利用者が設定画面で入れ、その端末の localStorage にだけ保存する。コード・リポジトリ・ログにキーを書かない。** キーは `x-goog-api-key` ヘッダーでだけ送る。
 - 画面の文言は日本語。平易な言葉で、短く。
 
 ## コマンド
@@ -33,6 +33,7 @@ npm run pal-stills
 ## ファイル
 
 ```
+AGENTS.md              Google Antigravity 向けの引き継ぎ（毎回読まれる。くわしくはこのファイルを読むよう書いてある）
 src/index.html         画面の骨組み。CSS と JS を読み込むだけ
 src/js/app.js          アプリ本体（約2000行。1行が長いので grep と行番号指定で読む）
 src/js/pwa.js          オフライン用の登録（https のときだけ）
