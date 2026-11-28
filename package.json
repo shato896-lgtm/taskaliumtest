@@ -10,7 +10,8 @@
     "test:scan": "node tests/scan.js",
     "test:audit": "node tests/audit.js",
     "test:fuzz": "node tests/fuzz.js",
-    "shots": "node tests/shots.js"
+    "shots": "node tests/shots.js",
+    "pal-stills": "node tools/build.js && node tools/pal-stills.js && node tools/build.js"
   },
   "devDependencies": {
     "playwright": "^1.65.1"

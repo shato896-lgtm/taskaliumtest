@@ -6,3 +6,6 @@ tests/out/
 Thumbs.db
 # 個人利用のみ無料のフォント。公開リポジトリには入れない（CLAUDE.md の注意）
 src/assets/fonts/*.otf
+
+# 相棒の3Dモデルの元（重い。tools/pal3d.py が使う）
+art/models/

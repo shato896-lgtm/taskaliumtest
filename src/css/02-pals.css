@@ -1,4 +1,4 @@
-/* 相棒の絵（1形態1枚）。tools/pals.py が art/pals/ から作る */
+/* 相棒の静止画（1形態1枚。3Dが出せないときと影絵用）。tools/pal-stills.js が3Dモデルから作る */
 .pf-angl3{background-image:url(../assets/pals/angl3.webp)}
 .pf-angl4{background-image:url(../assets/pals/angl4.webp)}
 .pf-angl5{background-image:url(../assets/pals/angl5.webp)}

@@ -18,6 +18,14 @@ npm run test:scan  # 全画面・全ボタンを押して表示の異常を探�
 npm run test:audit # 全ボタンが反応するか
 npm run test:fuzz  # ランダム操作で状態の矛盾を探す
 npm run shots      # 主な9画面のスクリーンショット → tests/out/
+npm run pal-stills # 相棒の静止画を3Dモデルから作り直す（build → tools/pal-stills.js → build）
+```
+
+相棒の3Dモデルを作り直すとき（Blender 5.2。元のモデルは art/models/、向きなどは tools/pal3d.json）:
+
+```
+"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b -P tools/pal3d.py -- [形態ID ...]
+npm run pal-stills
 ```
 
 テスト版は `build/single/taskarium_lv8000.html`（約1年使った状態）と `taskarium_max.html`（8年・数値の上限確認）。`npm run test:scan -- build/single/taskarium_max.html` のように渡す。
@@ -31,11 +39,14 @@ src/js/pwa.js          オフライン用の登録（https のときだけ）
 src/sw.js              オフライン用。__VERSION__ と __CORE__ は build が埋める
 src/css/01-app.css     画面全体の見た目（テーマ色は :root と :root[data-genre=…]）
 src/css/05-ui.css      後から足した画面の調整
-src/css/02-pals.css    相棒の絵（1形態1枚。tools/pals.py が作る）
+src/css/02-pals.css    相棒の静止画（1形態1枚。3Dが出せないときと影絵用。tools/pal-stills.js が作る）
 src/css/03,06,07,08    画像を使う部分（アイコン・枠・家具・敵のスプライト）
 src/css/04-font.css    見出し用フォント（下の注意）
-src/assets/            画像（webp）。pals/ は相棒、frames/ はレア度ごとの枠と紋章
-art/pals/              相棒の元の絵（透明PNG）。描き直したら同じ名前で置いて python3 tools/pals.py
+src/assets/            画像（webp）。pals/ は相棒の静止画、pals3d/ は相棒の3Dモデル（.glb）、frames/ はレア度ごとの枠と紋章
+art/models/            相棒の3Dモデルの元（1体約8MB。git に入れない。無ければ pal3d.py --src 素材フォルダ で写す）
+art/pals/              以前の相棒のイラスト（今は使っていない）
+tools/pal3d.py         3Dモデルを軽くして向きをそろえる（Blender で実行）。設定は tools/pal3d.json
+tools/pal-stills.js    相棒の静止画をアプリと同じ3D表示から作る
 tools/build.js         ビルド（依存なし）
 tools/serve.js         確認用の簡易サーバー
 tools/asset-gen/       画像を作ったときのスクリプト（参考。パスが当時の作業環境のままなので、そのままでは動かない）
@@ -44,7 +55,7 @@ tests/                 Playwright のテスト。結果の画像は tests/out/
 
 出力（どちらも git に入れない）:
 - `dist/` … GitHub Pages に置くサイト。`index.html`（通常版）、`lv8000.html`・`max.html`（テスト版）
-- `build/single/` … 全部入りの1ファイル版。Google AI Studio への添付、共有、テストに使う
+- `build/single/` … 全部入りの1ファイル版（3Dモデルは app.js の後ろに実行しないデータ `script[data-glb]` として埋め込む。約15MB）。Google AI Studio への添付、共有、テストに使う
 - `build/artifact/` … claude.ai の公開ページ用（`<html>` なしの断片）
 
 ## アプリの仕組み（app.js）
@@ -62,7 +73,7 @@ tests/                 Playwright のテスト。結果の画像は tests/out/
 - 相棒：最初は1種類（プランクトン）。`PALS` に31形態と進化のつながり（`nx`）。進化先は候補からランダム（`pickPal`）。第2形態で4系統（カメ・クリオネ・貝→タコイカ・小魚）、小魚は第3形態で5種、タコイカの子は第4でオウムガイかイカ、オウムガイは第5でメンダコか大イカ。名前は仮。
 - 形態：5段階。`STAGE_LV`（Lv1・30・150・500・1200）で進化（最初だけ記録5日も必要）。進化のとき AI は記録の読み取りと助言だけ出す。数値の伸びと水槽の広さは旧8段階の値に合わせてある（`STG_EQ`：第5形態＝旧第8形態）。
 - 能力の傾向：系統ごとに `t`（hard 守り / atk 攻撃 / fast 素早さ）。倍率は `PAL_T`。
-- 相棒の動き：`PalMesh`（app.js の末尾）が、見えている相棒の絵を16×16の網目に割って WebGL で波打たせ、各相棒の中の canvas に写す。動き方は形態ごとに `PAL_MOTION`（A うねり・P 動かない位置・F ひれ・X 翼・B ふくらみ・S 速さ）、全体の強さは `AMP`。WebGL が使えない・動きを減らす設定のときは静止画のまま。影絵（`.sil`）と40px未満は動かさない。
+- 相棒の見た目：`Pal3D`（app.js の末尾）が、形態ごとの3Dモデル（約5000ポリゴン・色の画像1枚）を WebGL で描き、各相棒の中の canvas に写す。動きは骨を使わず頂点を波で動かす。動き方と見る角度は形態ごとに `PAL_MOTION`（A 尾を左右・V 体を上下・F 横のひれ・X 耳や腕・T 触手・B ふくらみ・S 速さ・Y と Pt 角度）、全体の強さは `AMP`。出てきたときの動き：喜ぶ・進化で1回転、攻撃で速く泳ぐ、受けると赤く光る。討伐では右（敵のほう）を向く。WebGL が使えない・動きを減らす設定のときは静止画のまま。影絵（`.sil`）と40px未満は動かさない。
 - 戦力：器官のレア度ごとの目安 `RP`（N 30 〜 Ω 1300、1段で約1.45倍）、`GEAR_K=400`。転生は足し算で効く。
 - 討伐：敵の HP は戦力と日数から。発生中の敵はタスク・集中・放置のあいだに相棒がじわじわ削る（`PASS`）。強攻撃券のまとめ使いは討伐済みの敵だけ。必殺は威力×8（HP無視の即死はなし）。
 - ガチャが器官の主な入手先。討伐のドロップは控えめ（`rollGearRar`）。

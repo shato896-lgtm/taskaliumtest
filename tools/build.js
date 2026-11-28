@@ -46,9 +46,14 @@ const inlineCss = rel => read(rel).replace(/url\((\.\.\/assets\/[^)]+)\)/g, (m, 
   const f = path.join(SRC, "css", u);
   return `url(data:${MIME[path.extname(f)]};base64,${fs.readFileSync(f).toString("base64")})`;
 });
+// 相棒の3Dモデル（assets/pals3d/*.glb）は、1ファイル版では app.js の後ろに実行しないデータとして置く
+// （JS として読ませると起動が遅くなるため。サイト版は見えたときに取りに行く）
+const P3D = path.join(SRC, "assets/pals3d");
+const palGlb = () => (fs.existsSync(P3D) ? fs.readdirSync(P3D) : []).filter(f => f.endsWith(".glb")).sort()
+  .map(f => `<script type="application/octet-stream" data-glb="${path.basename(f, ".glb")}">${fs.readFileSync(path.join(P3D, f)).toString("base64")}</script>\n`).join("");
 const inlineAll = h => h.replace(/^.*data-site-only.*\n/gm, "")
   .replace(/<link rel="stylesheet" href="(css\/[^"]+)"[^>]*>/g, (m, rel) => `<style>${inlineCss(rel).trim()}</style>`)
-  .replace('<script src="js/app.js"></script>', () => `<script>${read("js/app.js").trim()}</script>`);
+  .replace(/<script src="js\/app\.js"><\/script>\r?\n/, () => `<script>${read("js/app.js").trim()}</script>\n${palGlb()}`);
 rm(SINGLE); rm(ART); fs.mkdirSync(SINGLE, { recursive: true }); fs.mkdirSync(ART, { recursive: true });
 for (const [b, file, single, suf] of BUILDS) {
   const doc = inlineAll(variant(html, b, suf));

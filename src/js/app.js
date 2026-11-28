@@ -1589,7 +1589,7 @@ function render(){
   paintPals();bounceNext=false;
   const nsc=$("#calScroll");if(nsc)nsc.scrollTop=calScrollTop??Math.max(0,(nowMin()/60-2)*HOUR);
   tickFocus();fitRoom();fitPages();
-  window.__palPaint&&__palPaint(); // 作り直した相棒をすぐ網目の絵にする（止まった絵が一瞬出ないように）
+  window.__palPaint&&__palPaint(); // 作り直した相棒をすぐ3Dで描く（止まった絵が一瞬出ないように）
 }
 function go(t){stopAuto();tab=t;aiError="";retry=null;calScrollTop=null;render();window.scrollTo(0,0)}
 
@@ -1977,81 +1977,157 @@ setInterval(()=>{
 if(S.timer){tab="focus";resumeFromAway();if(S.timer?.phase==="focus")keepAwake()}
 const SEED_V=8;
 if(BUILD!=="fresh"&&(!S.genre||S.seedV!==SEED_V)){S=blank();S.stage=1;S.asc=0;S.rein=0;S.blv={};seedVeteran(BUILD==="max");S.seedV=SEED_V;save()}
-/* ---- 相棒の絵をメッシュで動かす ----
-   1枚の絵を16×16の網目に割り、頂点を波で動かす（WebGL）。使えない端末・動きを減らす設定では止まった絵のまま
-   m: 動き方の数値。A うねり（体を波打たせる）・K 波の細かさ・P 動かない位置（0左端〜1右端。絵は左向き）
-   F 上下の端（ひれ）の開閉・X 左右の端（翼）の上下・B ふくらみ・S 速さ（1秒の回数） */
+/* ---- 相棒の3Dモデル ----
+   形態ごとの .glb（src/assets/pals3d/。tools/pal3d.py が作る）を WebGL で描き、各相棒の中の canvas に写す
+   モデルの向き：頭が -x・上が +y・手前が +z、大きさは -1〜1。正面を向いた形（egg・clio5・dumbo5 など）は顔が手前寄り
+   動きは骨を使わず、頂点を波で動かす。PAL_MOTION の数値（大きさはモデルの長さ 2 に対して）：
+   A 尾を左右に振る・V 体を上下に波打たせる（K 波の数・P 動き始める位置 -1頭〜1尾）・F 横に出たひれ（手前奥の端）の上下
+   X 左右の端（耳・腕）の上下・T 触手のゆれ（TD 触手のある向き・T0 どこから先か 0〜1）・B ふくらみ・S 速さ（1秒の回数）
+   Y 横向きの角度・Pt 見下ろす角度（ラジアン。既定 .5 と .22）
+   WebGL が使えない・動きを減らす設定・影絵（.sil）・40px未満は、同じ見た目の静止画（src/assets/pals/*.webp。tools/pal-stills.js が作る）のまま */
 const PAL_MOTION={
-  egg:{A:.035,K:.7,P:.2,B:.025,S:.55},
-  kame2:{A:.012,P:.35,F:.05,S:.6},kame3:{A:.012,P:.35,F:.05,S:.55},kame4:{A:.01,P:.35,F:.045,S:.5},kame5:{A:.01,P:.35,F:.045,S:.45},
-  clio2:{A:.012,P:.5,B:.04,S:.45},clio3:{X:.06,B:.02,S:.6},clio4:{A:.03,P:.25,F:.05,S:.55},clio5:{A:.03,P:.25,F:.05,S:.5},
-  shell2:{B:.035,F:.02,S:.45},ceph3:{A:.03,K:.6,P:.25,B:.025,S:.5},naut4:{A:.04,K:.8,P:.8,B:.015,S:.5},squid4:{A:.035,K:.9,P:.4,S:.6},
-  dumbo5:{X:.06,B:.03,S:.45},squid5:{A:.03,K:1.2,P:.55,F:.02,S:.55},
-  fish2:{A:.04,K:.7,P:.25,S:.8},orca3:{A:.035,K:.8,P:.3,S:.6},orca4:{A:.035,K:.8,P:.3,S:.55},orca5:{A:.03,K:.9,P:.3,S:.5},
-  pira3:{A:.035,K:1,P:.2,S:.65},pira4:{A:.03,K:1,P:.2,S:.6},pira5:{A:.03,K:1.1,P:.2,S:.55},
-  angl3:{A:.035,K:.7,P:.3,B:.015,S:.6},angl4:{A:.04,K:1.2,P:.3,F:.02,S:.55},angl5:{A:.04,K:1.4,P:.3,F:.03,S:.5},
-  lion3:{A:.025,K:.8,P:.3,F:.035,S:.6},lion4:{A:.025,K:.9,P:.3,F:.04,S:.55},lion5:{A:.025,K:1,P:.3,F:.045,S:.5},
-  ray3:{A:.02,K:.8,P:.35,F:.06,S:.5},ray4:{A:.025,K:1,P:.3,F:.06,S:.45},ray5:{A:.025,K:1,P:.3,F:.06,S:.45},
+  egg:{A:.06,K:.4,P:.1,B:.04,S:.5,Y:.85},
+  kame2:{F:.22,A:.02,S:.55},kame3:{F:.22,A:.02,S:.5},kame4:{F:.2,A:.02,S:.45},kame5:{F:.2,A:.02,S:.4},
+  clio2:{A:.08,K:.6,P:-.1,B:.03,S:.5,Y:.7},clio3:{A:.06,K:.7,P:-.2,T:.05,TD:[-1,0,0],T0:.5,S:.55},clio4:{F:.25,A:.04,S:.55,Pt:.4},clio5:{X:.2,B:.03,S:.5,Y:.35},
+  shell2:{B:.03,T:.05,TD:[-1,0,0],T0:.3,S:.45,Y:.7},ceph3:{T:.06,TD:[0,-1,0],T0:0,B:.025,S:.45,Pt:.6},naut4:{T:.06,TD:[-1,0,0],T0:.3,B:.02,S:.45},
+  squid4:{T:.07,TD:[-1,0,0],T0:.2,A:.03,P:.3,S:.55},dumbo5:{X:.18,T:.04,TD:[0,-1,0],T0:.2,B:.03,S:.45,Y:.3},squid5:{T:.08,TD:[1,0,0],T0:0,A:.03,S:.5},
+  fish2:{A:.12,K:.6,P:-.2,S:.8},orca3:{V:.1,K:.6,P:-.3,S:.6},orca4:{V:.1,K:.6,P:-.3,S:.55},orca5:{V:.09,K:.7,P:-.3,S:.5},
+  pira3:{A:.1,K:.8,P:-.3,S:.65},pira4:{A:.1,K:.8,P:-.3,S:.6},pira5:{A:.09,K:.9,P:-.3,S:.55},
+  angl3:{A:.1,K:.6,P:-.2,S:.6},angl4:{A:.1,K:.6,P:-.2,S:.55},angl5:{A:.08,K:.7,P:-.3,T:.04,TD:[1,0,0],T0:0,S:.5},
+  lion3:{A:.08,K:.7,P:-.2,F:.12,S:.6},lion4:{A:.08,K:.7,P:-.2,F:.12,S:.55},lion5:{A:.08,K:.8,P:-.2,F:.12,S:.5},
+  ray3:{F:.3,V:.04,K:.5,P:0,S:.45,Pt:.75},ray4:{F:.3,V:.04,K:.5,P:0,S:.45,Pt:.7},ray5:{F:.3,V:.05,K:.5,P:0,S:.4,Pt:.7},
 };
-const PalMesh=(()=>{
-  const N=16,Z=1.2,MAXC=640,AMP=1.5;/* AMP：全体の動きの大きさ */let gl,cv,pr,loc={},nIdx=0,raf=0,last=0,dead=false;const tex={},url={};
+const Pal3D=(()=>{
+  const Z=1.2,MAXC=640,FIT=.9,AMP=1;/* Z：canvas は相棒の枠の1.2倍（動いてもはみ出さない）・FIT：枠に対する大きさ・AMP：全体の動きの大きさ */
+  let gl,cv,pr,loc={},att={},raf=0,last=0,dead=false;const M={},st=new WeakMap();
+  const U="ph A K P V F X T T0 B TD R sc off xm zm hit".split(" ");
   function init(){
+    if(gl)return true;
     cv=document.createElement("canvas");cv.width=cv.height=MAXC;
-    gl=cv.getContext("webgl",{premultipliedAlpha:true,alpha:true,antialias:true});if(!gl)return false;
+    gl=cv.getContext("webgl",{premultipliedAlpha:true,alpha:true,antialias:true});/* 奥行きは既定で入る（depth:true を書くと起動が遅くなる端末がある） */if(!gl)return false;
     cv.addEventListener("webglcontextlost",e=>{e.preventDefault();stop()});
     const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
     pr=gl.createProgram();
-    gl.attachShader(pr,sh(gl.VERTEX_SHADER,`attribute vec2 uv;uniform float t,A,K,P,F,X,B,S,Z;varying vec2 v;
-void main(){vec2 p=uv;float ph=6.2832*t*S;float d=uv.x-P;float w=pow(clamp(abs(d)/max(P,1.-P),0.,1.),1.5);
-p.y+=A*w*sin(ph-K*6.2832*d);
-float ey=(uv.y-.5)*2.;p.y+=F*ey*abs(ey)*sin(ph+uv.x*1.5);
-p.y+=X*pow(abs(uv.x-.5)*2.,2.)*sin(ph);
-float br=sin(ph*.5);p=(p-vec2(.5,.6))*vec2(1.+B*br,1.-B*br)+vec2(.5,.6);
-v=uv;gl_Position=vec4((p.x*2.-1.)/Z,(1.-p.y*2.)/Z,0.,1.);}`));
-    gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`precision mediump float;varying vec2 v;uniform sampler2D tx;void main(){gl_FragColor=texture2D(tx,v);}`));
+    gl.attachShader(pr,sh(gl.VERTEX_SHADER,`attribute vec3 p,n;attribute vec2 uv;
+uniform float ph,A,K,P,V,F,X,T,T0,B,xm,zm,sc;uniform vec3 TD;uniform mat3 R;uniform vec2 off;varying vec2 v;varying vec3 N;
+void main(){vec3 q=p;
+float d=clamp((p.x-P)/max(xm-P,.1),0.,1.),w=d*d*sin(ph-K*6.2832*d);q.z+=A*w;q.y+=V*w;
+float s=max(abs(p.z)/zm-.3,0.)/.7;q.y+=F*s*s*sin(ph-p.x*1.2);
+float sx=max(abs(p.x)/xm-.3,0.)/.7;q.y+=X*sx*sx*sin(ph);
+float h=clamp((dot(p,TD)-T0)/(1.-T0),0.,1.);h*=h;float tp=ph*.8+dot(p,TD)*5.;q+=T*h*vec3(sin(tp+p.z*3.),.4*sin(tp*1.3),cos(tp+p.x*3.))*(1.-abs(TD));
+float br=sin(ph*.5);q*=vec3(1.+B*br,1.-B*br,1.+B*br);
+vec3 r=R*q;N=R*n;v=uv;gl_Position=vec4(r.xy*sc+off,-r.z*.3,1.);}`));
+    gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`precision mediump float;uniform sampler2D tx;uniform float hit;varying vec2 v;varying vec3 N;
+void main(){vec3 n=normalize(N);if(!gl_FrontFacing)n=-n;vec4 c=texture2D(tx,v);
+float l=.6+.5*max(dot(n,normalize(vec3(-.35,.75,.55))),0.)-.1*max(-n.y,0.);float rim=pow(1.-abs(n.z),2.5);
+vec3 col=c.rgb*l+vec3(.55,.85,1.)*rim*.25;gl_FragColor=vec4(mix(col,vec3(1.,.35,.3),hit),1.);}`));
     gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return false;gl.useProgram(pr);
-    "t A K P F X B S Z".split(" ").forEach(k=>loc[k]=gl.getUniformLocation(pr,k));
-    const V=[],I=[];for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)V.push(i/N,j/N);
-    for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;I.push(a,b,c,b,d,c)}
-    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(V),gl.STATIC_DRAW);
-    const ua=gl.getAttribLocation(pr,"uv");gl.enableVertexAttribArray(ua);gl.vertexAttribPointer(ua,2,gl.FLOAT,false,0,0);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(I),gl.STATIC_DRAW);nIdx=I.length;
-    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(loc.Z,Z);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+    U.forEach(k=>loc[k]=gl.getUniformLocation(pr,k));["p","n","uv"].forEach(k=>{att[k]=gl.getAttribLocation(pr,k);gl.enableVertexAttribArray(att[k])});
+    gl.enable(gl.DEPTH_TEST);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
     return true;
   }
-  function texOf(k,el){
-    if(tex[k])return tex[k].ready?tex[k].t:null;
-    const u=url[k]||(url[k]=(getComputedStyle(el).backgroundImage.match(/url\("?(.*?)"?\)$/)||[])[1]);if(!u)return null;
-    const o=tex[k]={ready:false,t:null},im=new Image();
-    im.onload=()=>{try{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);
-      [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(p=>gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-      o.t=t;o.ready=true}catch(e){o.bad=true}};
-    im.src=u;return null;
+  /* .glb を読む（1つの形・色の画像1枚だけ。tools/pal3d.py の出力に合わせた最小限） */
+  /* 1ファイル版はページの後ろの実行しないデータ（script[data-glb]、base64）から、サイト版は assets/pals3d/ から */
+  async function bytes(k){
+    const tag=()=>document.querySelector(`script[data-glb="${k}"]`);
+    if(!tag()&&document.readyState==="loading")await new Promise(r=>document.addEventListener("DOMContentLoaded",r,{once:true}));
+    const t=tag();if(t){const s=atob(t.textContent.trim()),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b.buffer}
+    const r=await fetch(`assets/pals3d/${k}.glb`);if(!r.ok)throw new Error("glb "+r.status);return r.arrayBuffer();
   }
+  const SZ={5120:1,5121:1,5122:2,5123:2,5125:4,5126:4},NC={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};
+  async function load(k){
+    const buf=await bytes(k),dv=new DataView(buf);if(dv.getUint32(0,true)!==0x46546C67)throw new Error("glb");
+    let o=12,j,bin=0;while(o<buf.byteLength){const n=dv.getUint32(o,true),t=dv.getUint32(o+4,true);if(t===0x4E4F534A)j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,o+8,n)));else if(t===0x004E4942)bin=o+8;o+=8+n}
+    const pm=j.meshes[0].primitives[0],at=a=>{const v=j.bufferViews[a.bufferView];return{v,o:bin+(v.byteOffset||0)+(a.byteOffset||0)}},m={a:{}};
+    for(const[nm,key]of[["p","POSITION"],["n","NORMAL"],["uv","TEXCOORD_0"]]){
+      const a=j.accessors[pm.attributes[key]],{v}=at(a),b=gl.createBuffer(),vo=bin+(v.byteOffset||0);
+      gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(buf,vo,v.byteLength),gl.STATIC_DRAW);
+      m.a[nm]={b,n:NC[a.type],t:a.componentType,nz:!!a.normalized,s:v.byteStride||0,o:a.byteOffset||0};
+      if(nm==="p"){/* 大きさを合わせるため、位置だけ手元にも読む */
+        const s=v.byteStride||SZ[a.componentType]*3,P=new Float32Array(a.count*3),o2=at(a).o,t=a.componentType;
+        for(let i=0;i<a.count;i++)for(let c=0;c<3;c++){const q=o2+i*s+c*SZ[t];P[i*3+c]=t===5126?dv.getFloat32(q,true):t===5122?Math.max(-1,dv.getInt16(q,true)/32767):dv.getUint16(q,true)/65535}
+        m.pos=P;m.xm=m.zm=.01;for(let i=0;i<P.length;i+=3){m.xm=Math.max(m.xm,Math.abs(P[i]));m.zm=Math.max(m.zm,Math.abs(P[i+2]))}
+      }
+    }
+    const ia=j.accessors[pm.indices];m.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint8Array(buf,at(ia).o,ia.count*SZ[ia.componentType]),gl.STATIC_DRAW);m.cnt=ia.count;m.it=ia.componentType;
+    if(m.it===5125&&!gl.getExtension("OES_element_index_uint"))throw new Error("index");
+    const tx=j.textures[j.materials[pm.material].pbrMetallicRoughness.baseColorTexture.index],im=j.images[tx.source??tx.extensions.EXT_texture_webp.source],iv=j.bufferViews[im.bufferView];
+    const blob=new Blob([new Uint8Array(buf,bin+(iv.byteOffset||0),iv.byteLength)],{type:im.mimeType});
+    const pic=self.createImageBitmap?await createImageBitmap(blob):await new Promise((ok,ng)=>{const i=new Image(),u=URL.createObjectURL(blob);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=ng;i.src=u});
+    m.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,m.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pic);
+    const pot=x=>(x&(x-1))===0;[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T].forEach(p=>gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE));
+    if(pot(pic.width)&&pot(pic.height)){gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}else gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    m.fit={};return m;
+  }
+  function model(k){
+    const o=M[k]||(M[k]={m:null,bad:false,p:null});
+    if(!o.p)o.p=load(k).then(m=>o.m=m,e=>{o.bad=true;console.warn("pal3d",k,e)});
+    return o.m;
+  }
+  /* 回転：横向き y・見下ろし p・傾き r */
+  function rot(y,p,r){
+    const a=Math.cos(y),b=Math.sin(y),c=Math.cos(p),d=Math.sin(p),e=Math.cos(r),f=Math.sin(r);
+    const m=[[a,0,b],[b*d,c,-a*d],[-b*c,d,a*c]];/* 行 */
+    const z=[[e,-f,0],[f,e,0],[0,0,1]],o=[[0,0,0],[0,0,0],[0,0,0]];
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++)for(let k=0;k<3;k++)o[i][j]+=z[i][k]*m[k][j];
+    return [o[0][0],o[1][0],o[2][0],o[0][1],o[1][1],o[2][1],o[0][2],o[1][2],o[2][2]];/* 列の順 */
+  }
+  /* 決まった向きで、枠いっぱい（FIT）に収まる倍率と中心 */
+  function fitOf(m,y,p){
+    const key=y.toFixed(3)+","+p.toFixed(3);if(m.fit[key])return m.fit[key];
+    const R=rot(y,p,0),P=m.pos;let x0=9,x1=-9,y0=9,y1=-9;
+    for(let i=0;i<P.length;i+=3){const X=R[0]*P[i]+R[3]*P[i+1]+R[6]*P[i+2],Y=R[1]*P[i]+R[4]*P[i+1]+R[7]*P[i+2];x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}
+    const sc=FIT/Math.max((x1-x0)/2,(y1-y0)/2,.01);return m.fit[key]={sc,ox:-(x0+x1)/2*sc,oy:-(y0+y1)/2*sc};
+  }
+  function draw(m,mo,ph,R,f,z,hit){
+    for(const k of["p","n","uv"]){const a=m.a[k];gl.bindBuffer(gl.ARRAY_BUFFER,a.b);gl.vertexAttribPointer(att[k],a.n,a.t,a.nz,a.s,a.o)}
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,m.tex);
+    gl.uniform1f(loc.ph,ph);for(const k of"AKPVFXTB")gl.uniform1f(loc[k],(mo[k]??(k==="K"?.6:k==="P"?-.2:0))*("AVFXTB".includes(k)?AMP:1));
+    gl.uniform1f(loc.T0,mo.T0??0);gl.uniform3fv(loc.TD,mo.TD||[0,-1,0]);gl.uniform1f(loc.xm,m.xm);gl.uniform1f(loc.zm,m.zm);
+    gl.uniformMatrix3fv(loc.R,false,R);gl.uniform1f(loc.sc,f.sc/z);gl.uniform2f(loc.off,f.ox/z,f.oy/z);gl.uniform1f(loc.hit,hit);
+    gl.drawElements(gl.TRIANGLES,m.cnt,m.it,0);
+  }
+  const base=(k,el)=>{const mo=PAL_MOTION[k],y=mo.Y??.5;return{mo,y:el&&el.closest(".bpal")?Math.PI-y:y,p:mo.Pt??.22}};/* 討伐では右の敵のほうを向く */
   function frame(now){raf=requestAnimationFrame(frame);if(document.hidden||now-last<33)return;last=now;paint(now)}
   function paint(now){
     const els=document.querySelectorAll(".mic:not(.sil) i.pf");
     for(const el of els){
       const box=el.getBoundingClientRect();if(box.width<40||box.bottom<0||box.top>innerHeight||box.right<0||box.left>innerWidth)continue;
-      const k=(el.className.match(/pf-(\w+)/)||[])[1],m=PAL_MOTION[k];if(!m)continue;
-      const t=texOf(k,el);if(!t)continue;
-      let c=el.firstElementChild;
-      if(!c){c=document.createElement("canvas");c.className="pfc";el.append(c)}
+      const k=(el.className.match(/pf-(\w+)/)||[])[1];if(!PAL_MOTION[k])continue;
+      const m=model(k);if(!m)continue;
+      const mc=el.closest(".mic"),b=base(k,el);
+      let s=st.get(el);if(!s){s={ph:Math.random()*6,t0:now,last:now,seed:Math.random()*6,kind:["flash","bounce","atkhit","attack","shake"].find(c=>mc.classList.contains(c))||""};st.set(el,s)}
+      /* 出てきたときの動き：喜ぶ・進化（くるっと1回転）・攻撃（速く泳ぐ）・受けた（赤く光って揺れる） */
+      const age=(now-s.t0)/1000;let boost=1,spin=0,roll=0,hit=0;
+      if(s.kind==="bounce"||s.kind==="flash"){const u=Math.min(age/1.1,1);spin=6.2832*u*u*(3-2*u);boost=1+2*(1-u)}
+      if((s.kind==="attack"||s.kind==="atkhit")&&age<.7)boost=3.5;
+      const ha=s.kind==="shake"?age:s.kind==="atkhit"?age-.6:-1;if(ha>=0&&ha<.5){hit=.45*(1-ha/.5);roll=.25*Math.sin(ha*30)*(1-ha/.5)}
+      s.ph+=Math.min(.1,(now-s.last)/1000)*6.2832*(b.mo.S||.5)*boost;s.last=now;
+      const t=now/1000+s.seed,R=rot(b.y+.14*Math.sin(t*.45)+spin,b.p+.04*Math.sin(t*.33),roll);
+      let c=el.firstElementChild;if(!c){c=document.createElement("canvas");c.className="pfc";el.append(c)}
       const px=Math.min(MAXC,Math.round(box.width*Z*Math.min(2.5,devicePixelRatio||1)));if(c.width!==px){c.width=c.height=px}
-      gl.viewport(0,0,px,px);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.bindTexture(gl.TEXTURE_2D,t);
-      gl.uniform1f(loc.t,now/1000+(k.length*.37));for(const p of "AKPFXBS")gl.uniform1f(loc[p],(m[p]??(p==="K"?.8:p==="P"?.5:p==="S"?.5:0))*("AFXB".includes(p)?AMP:1));
-      gl.drawElements(gl.TRIANGLES,nIdx,gl.UNSIGNED_SHORT,0);
+      gl.viewport(0,0,px,px);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      draw(m,b.mo,s.ph,R,fitOf(m,b.y,b.p),Z,hit);
       const x=c.getContext("2d");x.clearRect(0,0,px,px);x.drawImage(cv,0,MAXC-px,px,px,0,0,px,px);
-      el.closest(".mic").classList.add("meshing");
+      mc.classList.add("meshing");
     }
   }
+  /* 静止画（tools/pal-stills.js が使う）：動かす前の形を、枠いっぱいの px 角で */
+  async function still(k,px=320){
+    if(!init())throw new Error("webgl");model(k);await M[k].p;const m=M[k].m;if(!m)throw new Error("load "+k);
+    const b=base(k),r=Math.min(MAXC,px*2);/* 2倍で描いて縮める（縁をなめらかに） */gl.viewport(0,0,r,r);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    draw(m,b.mo,0,rot(b.y,b.p,0),fitOf(m,b.y,b.p),1,0);
+    const c=document.createElement("canvas");c.width=c.height=px;const x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(cv,0,MAXC-r,r,r,0,0,px,px);return c;
+  }
   window.__palPaint=()=>{if(gl&&!dead&&raf)paint(performance.now())};
-  function stop(){dead=true;cancelAnimationFrame(raf);document.querySelectorAll(".mic.meshing").forEach(e=>e.classList.remove("meshing"));document.querySelectorAll("canvas.pfc").forEach(c=>c.remove())}
-  function start(){if(dead||raf)return;try{if(!init())return}catch(e){console.warn("mesh",e);return}raf=requestAnimationFrame(frame)}
+  window.__palStill=async(k,px,type="image/webp")=>(await still(k,px)).toDataURL(type,.9);
+  function stop(){dead=true;cancelAnimationFrame(raf);raf=0;document.querySelectorAll(".mic.meshing").forEach(e=>e.classList.remove("meshing"));document.querySelectorAll("canvas.pfc").forEach(c=>c.remove())}
+  function start(){if(dead||raf)return;try{if(!init())return}catch(e){console.warn("pal3d",e);return}raf=requestAnimationFrame(frame)}
   return {start,stop};
 })();
-if(!matchMedia("(prefers-reduced-motion: reduce)").matches)PalMesh.start();
+if(!matchMedia("(prefers-reduced-motion: reduce)").matches)Pal3D.start();
 
 render();
 checkBefore();
